@@ -1,0 +1,1688 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10132a">
+<title>Gravity.exe Has Stopped Working — Akt 1 & 2</title>
+<style>
+:root{
+  --night:#10132a;
+  --paper:#d9d4c7;
+  --title:#2a3f9d;
+  --rift:#8fe3ff;
+  --lamp:#ffb866;
+  --hi:#ffffff;
+  --lo:#8d897d;
+  --tray:#ffffe1;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--night);color:var(--paper);font-family:var(--sans);font-size:15px;line-height:1.45;overflow:hidden}
+[hidden]{display:none!important}
+#stage{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;background:var(--night);user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;cursor:default}
+#stage.locked #c{cursor:none}
+
+.win{background:var(--paper);color:var(--night);border:1px solid var(--night);box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 var(--lo),0 14px 44px rgba(0,0,0,.6);font-family:var(--mono);font-size:13px}
+.tb{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px;padding:4px 6px 4px 10px;background:var(--title);color:var(--paper);font-weight:600}
+.x{display:grid;place-items:center;flex:none;width:22px;height:20px;padding:0;border:0;background:var(--paper);color:var(--night);box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 var(--lo);font:600 14px/1 var(--mono)}
+button.x{cursor:pointer}
+.wb{padding:12px 14px 14px}
+.btn{min-width:96px;padding:7px 14px;border:1px solid var(--night);background:var(--paper);color:var(--night);box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 var(--lo);font:600 13px/1.3 var(--mono);cursor:pointer}
+.btn:active{box-shadow:inset -1px -1px 0 var(--hi),inset 1px 1px 0 var(--lo)}
+.btn:disabled{color:var(--lo);cursor:not-allowed}
+.btn.big{padding:11px 20px;background:var(--lamp);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+#objective{position:absolute;top:0;left:0;right:0;padding:7px 14px;background:rgba(16,19,42,.88);border-bottom:1px solid rgba(143,227,255,.35);color:var(--paper);font:13px/1.4 var(--mono);display:flex;justify-content:space-between;gap:12px}
+#objective b{color:var(--lamp)}
+#actBadge{color:var(--rift);white-space:nowrap}
+#sys{position:absolute;top:44px;left:12px;width:250px}
+#sys .wb{padding:8px 10px 10px}
+.row{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
+.bar{display:flex;gap:2px;height:15px;margin:4px 0 7px;padding:2px;background:var(--hi);box-shadow:inset 1px 1px 0 var(--lo)}
+.bar i{flex:1;background:var(--title)}
+.bar i.off{background:transparent}
+#topbtns{position:absolute;top:44px;right:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;max-width:calc(100% - 280px)}
+#topbtns .btn{min-width:0;padding:6px 10px}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px}
+#cross::before,#cross::after{content:"";position:absolute;background:var(--paper);box-shadow:0 0 0 1px rgba(16,19,42,.7)}
+#cross::before{left:8px;top:0;width:2px;height:18px}
+#cross::after{left:0;top:8px;width:18px;height:2px}
+#cross.hot::before,#cross.hot::after{background:var(--rift)}
+#hint{position:absolute;left:50%;top:calc(50% + 24px);transform:translateX(-50%);max-width:92%;padding:4px 10px;background:rgba(16,19,42,.88);border:1px solid rgba(143,227,255,.45);color:var(--paper);font:13px/1.4 var(--mono);text-align:center}
+#hint:empty{display:none}
+#near{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:max-content;max-width:94%}
+#bubble{position:absolute;left:12px;bottom:14px;max-width:min(410px,calc(100% - 24px));padding:9px 13px;background:rgba(16,19,42,.92);border:1px solid var(--lamp);color:var(--paper);font-size:14px;line-height:1.45}
+#bubble b{display:block;color:var(--lamp);font:600 13px/1.3 var(--mono)}
+
+/* Windows Tray Mitteilungen unten rechts */
+#trayStack{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;width:min(330px,calc(100% - 28px));z-index:5}
+.tray{background:var(--tray);color:#111;border:1px solid #000;border-radius:6px;padding:9px 12px 10px;box-shadow:3px 4px 14px rgba(0,0,0,.55);font-family:var(--sans);font-size:13px;line-height:1.38;position:relative;animation:trayIn .25s ease-out}
+.tray::after{content:"";position:absolute;right:22px;bottom:-9px;border-width:9px 9px 0 0;border-style:solid;border-color:#000 transparent transparent transparent}
+.tray::before{content:"";position:absolute;right:23px;bottom:-7px;border-width:7px 7px 0 0;border-style:solid;border-color:var(--tray) transparent transparent transparent;z-index:1}
+.trayHead{display:flex;align-items:center;gap:7px;font-weight:700;margin-bottom:3px;color:#0b236b}
+.trayIco{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#2a3f9d;color:#fff;font:700 11px/1 var(--mono)}
+@keyframes trayIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Touch UI */
+#touch{display:none}
+.touch #touch{display:block}
+.touch #fsBtn{display:none}
+.touch #bubble{bottom:166px}
+.touch #trayStack{bottom:166px}
+#joy{position:absolute;left:18px;bottom:22px;width:120px;height:120px;border:2px solid rgba(217,212,199,.55);border-radius:50%;background:rgba(217,212,199,.14);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(217,212,199,.75)}
+#tbtns{position:absolute;right:16px;bottom:22px;display:grid;grid-template-columns:auto auto;gap:10px;align-items:end}
+.tbtn{width:72px;height:72px;border:2px solid var(--paper);border-radius:50%;background:rgba(16,19,42,.68);color:var(--paper);font:600 13px/1.2 var(--mono);touch-action:none}
+.tbtn.main{width:88px;height:88px;border-color:var(--rift)}
+
+/* Overlays: Cursor immer explizit sichtbar */
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(16,19,42,.66);overflow:auto;touch-action:auto;cursor:default!important;z-index:20}
+.overlay *{cursor:default}
+.overlay button,.overlay .skillNode{cursor:pointer!important}
+.overlay .win{width:min(100%,520px)}
+#start .win{width:min(100%,660px)}
+#skillOverlay .win{width:min(100%,760px)}
+.prose{font-family:var(--sans);font-size:15px;line-height:1.5}
+.prose p{margin:0 0 10px}
+.kicker{margin:0 0 6px;font:600 13px/1.4 var(--mono);color:var(--title)}
+h1{margin:0 0 4px;font:700 clamp(24px,4.5vw,32px)/1.12 var(--sans)}
+.lead{margin:0 0 12px;font-size:16px}
+.cols{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:14px;padding-top:12px;border-top:1px solid var(--lo)}
+.cols>div{flex:1 1 240px}
+h2{margin:0 0 4px;font:600 13px/1.4 var(--mono);color:var(--title)}
+.cols ul{margin:0;padding:0 0 0 18px;font-family:var(--sans);font-size:14px;line-height:1.45}
+.dl{display:flex;gap:14px;align-items:flex-start}
+.dl p{margin:0 0 6px}
+.ico{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--night);color:var(--paper);font:700 22px/1 var(--mono)}
+.fx{margin:10px 0 0;padding:8px 10px;background:var(--hi);box-shadow:inset 1px 1px 0 var(--lo)}
+.gq{margin:10px 0 0;font-family:var(--sans);font-size:14px;line-height:1.45}
+.gq span{display:block;font:13px/1.4 var(--mono);color:var(--title)}
+.stats{width:100%;margin:10px 0 0;border-collapse:collapse}
+.stats td{padding:4px 0;border-bottom:1px dotted var(--lo)}
+.stats td:last-child{text-align:right;font-weight:600}
+#items{margin:8px 0 0;padding:0;list-style:none;max-height:52vh;overflow:auto}
+#items li{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--lo)}
+#items .info{flex:1;min-width:0}
+#items .info span{display:block;font-family:var(--sans);font-size:13px;line-height:1.4}
+#items .btn{flex:none;min-width:132px;padding:7px 10px}
+
+.skillGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:10px}
+.branch{background:rgba(255,255,255,.55);border:1px solid var(--lo);padding:8px}
+.branch h3{margin:0 0 6px;font:700 13px/1.3 var(--mono);color:var(--title);border-bottom:1px solid var(--lo);padding-bottom:4px}
+.skillNode{width:100%;text-align:left;margin-bottom:6px;padding:7px 8px;border:1px solid var(--night);background:var(--paper);color:var(--night);font:12px/1.35 var(--mono);box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 var(--lo)}
+.skillNode.owned{background:#2a3f9d;color:#fff;box-shadow:none}
+.skillNode:disabled:not(.owned){opacity:.55}
+.skillNode b{display:block;font-size:12px}
+#fade{position:absolute;inset:0;background:var(--night);opacity:0;pointer-events:none;transition:opacity .8s;z-index:30}
+#fade.on{opacity:1}
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="c" tabindex="0" aria-label="3D-Welt: Schlafzimmer und Wohnung bei Nacht"></canvas>
+
+  <div id="hud" hidden>
+    <div id="objective" role="status">
+      <div><b>Ziel:</b> <span id="objTxt"></span></div>
+      <div id="actBadge">Akt 1 · Das Zimmer</div>
+    </div>
+
+    <section class="win" id="sys" aria-label="Systemanzeige">
+      <div class="tb"><span>gravity.exe</span><span class="x" aria-hidden="true">×</span></div>
+      <div class="wb">
+        <div class="row"><span>Schwerkraft</span><b id="gPct">100,00 %</b></div>
+        <div class="bar" id="gBar"></div>
+        <div class="row"><span>Freier Speicher</span><b id="mem">0 TE</b></div>
+        <div class="row"><span>Zwischenspeicher</span><b id="bag">0 / 5</b></div>
+        <div class="row"><span>Erinnerungen (SP)</span><b id="sp">0 SP</b></div>
+        <div class="row"><span>Werkzeug</span><b id="tool">Hände</b></div>
+        <div class="row" id="bonusRow" hidden><span>Schnurr-Bonus</span><b id="bonus">×2</b></div>
+      </div>
+    </section>
+
+    <div id="topbtns">
+      <button class="btn" id="skillBtn" type="button">Skilltree [T]</button>
+      <button class="btn" id="fsBtn" type="button">Vollbild + Maus fangen</button>
+      <button class="btn" id="muteBtn" type="button">Ton: an</button>
+    </div>
+
+    <div id="cross" aria-hidden="true"></div>
+    <div id="hint" aria-live="polite"></div>
+
+    <div id="near">
+      <button class="btn big" id="deliverBtn" type="button" hidden>Risse abgeben</button>
+      <button class="btn" id="shopBtn" type="button" hidden>Wünsche [Q]</button>
+      <button class="btn" id="petBtn" type="button" hidden>Gravy streicheln [F]</button>
+    </div>
+
+    <div id="bubble" hidden><b>Gravy</b><span id="bubbleTxt"></span></div>
+    <div id="trayStack" aria-live="polite"></div>
+
+    <div id="touch">
+      <div id="joy"><div id="knob"></div></div>
+      <div id="tbtns">
+        <button class="tbtn" id="tJump" type="button">Sprung</button>
+        <button class="tbtn main" id="tAct" type="button">Sammeln</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="start">
+    <div class="win" role="dialog" aria-labelledby="stTitle">
+      <div class="tb"><span>gravity.exe — Akt 0: Das Bett</span><span class="x" aria-hidden="true">×</span></div>
+      <div class="wb">
+        <p class="kicker">Akt 1: Das Zimmer (100 % → 95 %) · Akt 2: Die Wohnung (95 % → 85 %)</p>
+        <h1 id="stTitle">Gravity.exe Has Stopped Working</h1>
+        <div class="prose">
+          <p class="lead">Ein Traum, in dem die Schwerkraft ausläuft.</p>
+          <p>Du liegst im Bett und wünschst dir, einfach zu schweben wie im All. Im Traum wird dein Wunsch wahr: Risse öffnen sich in der Luft, und jeder eingesammelte Riss senkt die Schwerkraft weiter.</p>
+        </div>
+        <div class="actions">
+          <button class="btn big" id="bStart" type="button">Einschlafen</button>
+          <button class="btn" id="bCont" type="button" hidden>Weiterträumen</button>
+        </div>
+        <div class="cols">
+          <div>
+            <h2>Steuerung PC</h2>
+            <ul>
+              <li>WASD laufen · Maus umsehen</li>
+              <li>Klick / E: sammeln, abgeben, Möbel wegschieben</li>
+              <li>Leertaste: springen (halten: Regenschirm-Gleiten)</li>
+              <li>F: Gravy streicheln · Q: Wünsche · T: Skilltree</li>
+            </ul>
+          </div>
+          <div>
+            <h2>Handy / Tablet</h2>
+            <ul>
+              <li>Joystick links laufen · Bild wischen umsehen</li>
+              <li>Knöpfe rechts: Sammeln &amp; Sprung/Gleiten</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="dlg" hidden>
+    <div class="win" role="dialog" aria-modal="true" tabindex="-1" id="dlgWin">
+      <div class="tb"><span id="dlgT">gravity.exe</span><span class="x" aria-hidden="true">×</span></div>
+      <div class="wb">
+        <div id="dlgBody"></div>
+        <div class="actions" id="dlgBtns"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="shop" hidden>
+    <div class="win" role="dialog" aria-modal="true" tabindex="-1" id="shopWin">
+      <div class="tb"><span>Traumautomat — Wünsche</span><button class="x" id="shopX" type="button">×</button></div>
+      <div class="wb">
+        <div class="row"><span>Freier Speicher</span><b id="shopMem">0 TE</b></div>
+        <ul id="items"></ul>
+        <div class="actions"><button class="btn" id="shopClose" type="button">Schließen</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="skillOverlay" hidden>
+    <div class="win" role="dialog" aria-modal="true" tabindex="-1" id="skillWin">
+      <div class="tb"><span>gravity.exe — Skilltree (Traumlogik)</span><button class="x" id="skillX" type="button">×</button></div>
+      <div class="wb">
+        <div class="row"><span>Verfügbare Erinnerungs-Punkte: <b id="spAvail">0 SP</b></span><span>Umskillen ist kostenlos</span></div>
+        <div class="skillGrid" id="skillGrid"></div>
+        <div class="actions">
+          <button class="btn" id="respecBtn" type="button">Kostenlos umskillen</button>
+          <button class="btn big" id="skillClose" type="button">Schließen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fade"></div>
+</main>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.170.0",
+    "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), canvas = $('c');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t * t * (3 - 2 * t);
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+const ASSETS = {
+  handsMtl: 'https://raw.githubusercontent.com/MrJankens/gravity-exe-assets/refs/heads/main/hands.mtl',
+  handsObj: 'https://raw.githubusercontent.com/MrJankens/gravity-exe-assets/refs/heads/main/hands.obj',
+  catMtl:   'https://raw.githubusercontent.com/MrJankens/gravity-exe-assets/refs/heads/main/cat.mtl',
+  catObj:   'https://raw.githubusercontent.com/MrJankens/gravity-exe-assets/refs/heads/main/cat.obj',
+};
+
+const GOAL = 540; // 100% -> 85% (180 = 95% Ende Akt 1)
+const SAVE_KEY = 'gravity-exe-v3';
+const S = {
+  energy: 0, points: 0, rifts: 0, earned: 0, bag: 0, bagValue: 0,
+  up: { kescher: false, sneaker: false, rucksack: false, sauger: false, umbrella: false, magnet: false, drone: false },
+  skills: { reach1: false, double1: false, jump1: false, speed1: false, gravy1: false, droneFast: false, discount: false, wallSense: false },
+  blockers: [false, false, false],
+  gold: [false, false, false],
+  memories: [false, false, false, false],
+  quest: 0, questCount: 0, pets: 0, time: 0,
+  delivered: false, bought: false, shownDrop: 0, finished: false,
+};
+const P = { pos: new THREE.Vector3(-1.2, 0, -1.0), vy: 0, yaw: 0.37, pitch: -0.22, ground: true };
+
+const totalSP = () => S.memories.filter(Boolean).length;
+const usedSP = () => Object.values(S.skills).filter(Boolean).length;
+const availSP = () => totalSP() - usedSP();
+const capacity = () => 5 + (S.up.rucksack ? 7 : 0) + (S.up.sauger ? 10 : 0);
+const reach = () => (S.up.kescher ? 3.5 : 1.9) * (S.skills.reach1 ? 1.35 : 1);
+const gravityPct = () => Math.max(85, 100 - S.points * 15 / GOAL);
+const hasNet = () => S.up.kescher || S.up.sauger;
+const inAct2 = () => gravityPct() <= 95.001;
+
+let started = false, paused = false, playing = false, locked = false;
+let touchUI = matchMedia('(pointer:coarse)').matches;
+if (touchUI) stage.classList.add('touch');
+const keyLabel = k => (touchUI ? '' : '[' + k + '] ');
+
+/* ---------- Renderer & Scene ---------- */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.24;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070917);
+scene.fog = new THREE.Fog(0x070917, 12, 34);
+const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 70);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+
+function resize() {
+  const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w < h ? 82 : 72;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+/* ---------- PBR Texturen ---------- */
+function makePBR(w, h, drawColor, drawBump, repX = 1, repY = 1) {
+  const c1 = document.createElement('canvas'); c1.width = w; c1.height = h;
+  drawColor(c1.getContext('2d'), w, h);
+  const map = new THREE.CanvasTexture(c1);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(repX, repY);
+
+  const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+  drawBump(c2.getContext('2d'), w, h);
+  const bump = new THREE.CanvasTexture(c2);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(repX, repY);
+  return { map, bumpMap: bump };
+}
+
+const woodPBR = makePBR(512, 512, (g, w, h) => {
+  g.fillStyle = '#6d4c35'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 8; i++) {
+    const y = i * 64;
+    g.fillStyle = `rgba(${rnd(45,115)},${rnd(28,65)},${rnd(12,32)},0.3)`;
+    g.fillRect(0, y, w, 64);
+    for (let k = 0; k < 22; k++) {
+      g.fillStyle = 'rgba(28,14,6,0.14)';
+      g.fillRect(0, y + rnd(2, 62), w, rnd(1, 2.5));
+    }
+    g.fillStyle = 'rgba(18,9,4,0.65)'; g.fillRect(0, y, w, 2);
+    const off = (i % 2) * 190 + 40;
+    g.fillRect(off, y, 2, 64); g.fillRect((off + 256) % w, y, 2, 64);
+  }
+}, (g, w, h) => {
+  g.fillStyle = '#999'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#222';
+  for (let i = 0; i < 8; i++) {
+    const y = i * 64;
+    g.fillRect(0, y, w, 3);
+    const off = (i % 2) * 190 + 40;
+    g.fillRect(off, y, 3, 64); g.fillRect((off + 256) % w, y, 3, 64);
+  }
+}, 5, 4);
+
+const plasterPBR = makePBR(256, 256, (g, w, h) => {
+  g.fillStyle = '#3b4466'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1600; i++) {
+    g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,0.035)' : 'rgba(10,14,32,0.06)';
+    g.fillRect(rnd(0, w), rnd(0, h), 2, 2);
+  }
+}, (g, w, h) => {
+  g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1800; i++) {
+    g.fillStyle = Math.random() < .5 ? '#a5a5a5' : '#5e5e5e';
+    g.fillRect(rnd(0, w), rnd(0, h), 2, 2);
+  }
+}, 4, 2);
+
+const tilePBR = makePBR(256, 256, (g, w, h) => {
+  g.fillStyle = '#cfd8dc'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#78909c';
+  for (let i = 0; i < 4; i++) {
+    g.fillRect(0, i * 64, w, 3);
+    g.fillRect(i * 64, 0, 3, h);
+  }
+}, (g, w, h) => {
+  g.fillStyle = '#ccc'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#333';
+  for (let i = 0; i < 4; i++) {
+    g.fillRect(0, i * 64, w, 4);
+    g.fillRect(i * 64, 0, 4, h);
+  }
+}, 5, 5);
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function mat(color, o = {}) {
+  return new THREE.MeshStandardMaterial({
+    color, map: o.map ?? null, bumpMap: o.bumpMap ?? null, bumpScale: o.bumpScale ?? 0.015,
+    roughness: o.rough ?? 0.85, metalness: o.metal ?? 0.04,
+    emissive: o.emissive ?? 0x000000, emissiveIntensity: o.ei ?? 1,
+    transparent: !!o.opacity, opacity: o.opacity ?? 1
+  });
+}
+function box(w, h, d, color, x, y, z, parent = scene, o) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), color.isMaterial ? color : mat(color, o));
+  m.position.set(x, y, z); parent.add(m); return m;
+}
+function cyl(rt, rb, h, color, x, y, z, parent = scene, o) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 20), color.isMaterial ? color : mat(color, o));
+  m.position.set(x, y, z); parent.add(m); return m;
+}
+
+const colliders = [];
+function collider(x0, x1, y0, y1, z0, z1) {
+  const c = { x0, x1, y0, y1, z0, z1, on: true }; colliders.push(c); return c;
+}
+
+const starTex = canvasTex(512, 384, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, '#05071a'); gr.addColorStop(1, '#1a2552');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) {
+    g.fillStyle = `rgba(255,255,255,${rnd(.3, 1)})`;
+    const s = Math.random() < .1 ? 2.2 : 1.1; g.fillRect(rnd(0, w), rnd(0, h), s, s);
+  }
+  const mg = g.createRadialGradient(390, 96, 10, 390, 96, 110);
+  mg.addColorStop(0, 'rgba(230,236,255,.55)'); mg.addColorStop(1, 'rgba(230,236,255,0)');
+  g.fillStyle = mg; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#eef0ff'; g.beginPath(); g.arc(390, 96, 34, 0, 7); g.fill();
+});
+
+function riftTex(edge, glow) {
+  return canvasTex(256, 256, (g, w, h) => {
+    const rg = g.createRadialGradient(128, 128, 8, 128, 128, 126);
+    rg.addColorStop(0, glow + '66'); rg.addColorStop(1, glow + '00');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    const n = 8, L = [], R = []; let cx = 128;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, y = 22 + t * 212;
+      cx = clamp(cx + rnd(-18, 18), 92, 164);
+      const wd = Math.sin(Math.PI * t) * rnd(9, 24);
+      L.push([cx - wd, y]); R.push([cx + wd * rnd(.5, 1.4), y]);
+    }
+    const path = () => {
+      g.beginPath(); g.moveTo(L[0][0], L[0][1]);
+      for (let i = 1; i <= n; i++) g.lineTo(L[i][0], L[i][1]);
+      for (let i = n; i >= 0; i--) g.lineTo(R[i][0], R[i][1]);
+      g.closePath();
+    };
+    g.save(); path(); g.clip();
+    g.fillStyle = '#04050f'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 110; i++) { g.fillStyle = `rgba(255,255,255,${rnd(.35, 1)})`; g.fillRect(rnd(60, 196), rnd(20, 236), 1.5, 1.5); }
+    g.restore();
+    g.shadowColor = glow; g.strokeStyle = edge;
+    g.shadowBlur = 18; g.lineWidth = 2.6; path(); g.stroke();
+    g.shadowBlur = 6; g.lineWidth = 1.2; path(); g.stroke();
+  });
+}
+const riftTexs = [0, 1, 2, 3].map(() => riftTex('#eafaff', '#6fd3ff'));
+const goldTex = riftTex('#fff3d6', '#ffb866');
+const memTex = riftTex('#ffd6f5', '#ff6bd6');
+
+/* ---------- Materialien ---------- */
+const wallMat = mat(0xffffff, { map: plasterPBR.map, bumpMap: plasterPBR.bumpMap, bumpScale: 0.012, rough: 0.95 });
+const floorMat = mat(0xffffff, { map: woodPBR.map, bumpMap: woodPBR.bumpMap, bumpScale: 0.02, rough: 0.72 });
+const tileMat = mat(0xffffff, { map: tilePBR.map, bumpMap: tilePBR.bumpMap, bumpScale: 0.02, rough: 0.45 });
+const woodMat = mat(0x734e36, { bumpMap: woodPBR.bumpMap, bumpScale: 0.01, rough: 0.75 });
+const darkWood = mat(0x4a3324, { rough: 0.78 });
+
+/* ---------- AKT 1: DAS ZIMMER (x: -4..4, z: -3..3) ---------- */
+const floor1 = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), floorMat);
+floor1.rotation.x = -Math.PI / 2; scene.add(floor1);
+box(8.2, .1, 6.2, 0x262b45, 0, 3.05, 0, scene, { rough: 1 });
+box(8.2, 3, .1, wallMat, 0, 1.5, -3.05);
+box(8.2, 3, .1, wallMat, 0, 1.5, 3.05);
+box(.1, 3, 6.2, wallMat, -4.05, 1.5, 0);
+// Ostwand mit Türöffnung bei z = 0.9..1.9
+box(.1, 3, 3.9, wallMat, 4.05, 1.5, -1.05);
+box(.1, 3, 1.1, wallMat, 4.05, 1.5, 2.45);
+box(.1, .9, 1.0, wallMat, 4.05, 2.55, 1.4);
+collider(-4.1, 4.1, 0, 3, -3.15, -2.95);
+collider(-4.1, 4.1, 0, 3, 2.95, 3.15);
+collider(-4.15, -3.95, 0, 3, -3.1, 3.1);
+collider(3.95, 4.15, 0, 3, -3.1, 0.9);
+collider(3.95, 4.15, 0, 3, 1.9, 3.1);
+
+// Teppich, Fenster, Bett, Nachttisch, Schreibtisch, Regal, Schrank
+const rug = new THREE.Mesh(new THREE.CircleGeometry(1.35, 40), mat(0x7d4a3c, { rough: 1 }));
+rug.rotation.x = -Math.PI / 2; rug.position.set(0, .012, .2); scene.add(rug);
+const win = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.3), new THREE.MeshBasicMaterial({ map: starTex }));
+win.position.set(-.3, 1.65, -2.995); scene.add(win);
+const frameMat = mat(0xd8cdb8);
+box(1.96, .08, .08, frameMat, -.3, 2.34, -2.96); box(1.96, .08, .08, frameMat, -.3, .96, -2.96);
+box(.08, 1.46, .08, frameMat, -1.24, 1.65, -2.96); box(.08, 1.46, .08, frameMat, .64, 1.65, -2.96);
+
+box(1.6, .12, 2.1, darkWood, -3.1, .32, -1.85);
+box(1.5, .2, 2.0, 0xd8d2c4, -3.1, .48, -1.85, scene, { rough: 1 });
+box(1.54, .09, 1.3, 0x3d5a80, -3.1, .61, -1.5, scene, { rough: 1 });
+box(.9, .12, .42, 0xeee6d6, -3.1, .64, -2.58, scene, { rough: 1 });
+box(1.6, .95, .08, darkWood, -3.1, .68, -2.93);
+collider(-3.9, -2.3, 0, .62, -2.95, -.8);
+
+box(.62, .55, .5, woodMat, -1.9, .275, -2.68);
+collider(-2.21, -1.59, 0, .55, -2.95, -2.43);
+const glass = cyl(.042, .036, .13, 0xcfe8ff, -1.74, .615, -2.6, scene, { rough: .1, opacity: .35 });
+const drink = cyl(.035, .031, .085, 0xffb866, -1.74, .597, -2.6, scene, { rough: .2, emissive: 0xff9a3d, ei: .35 });
+const lamp = new THREE.Group(); lamp.position.set(-2.06, .55, -2.72); scene.add(lamp);
+cyl(.07, .08, .03, 0x3a3a48, 0, .015, 0, lamp); cyl(.012, .012, .24, 0x3a3a48, 0, .14, 0, lamp);
+cyl(.07, .13, .17, 0xffd9a0, 0, .32, 0, lamp, { emissive: 0xffb866, ei: 1.6, rough: 1 });
+const lampLight = new THREE.PointLight(0xffb46b, 24, 0, 2); lampLight.position.set(0, .34, 0); lamp.add(lampLight);
+
+box(1.8, .05, .7, woodMat, 2.5, .75, -2.55);
+[[1.66, -2.84], [3.34, -2.84], [1.66, -2.26], [3.34, -2.26]].forEach(p => box(.06, .73, .06, darkWood, p[0], .365, p[1]));
+collider(1.6, 3.4, 0, .775, -2.95, -2.2);
+box(.74, .46, .04, 0x1a1c2c, 2.5, 1.14, -2.76);
+const cup = new THREE.Group(); cup.position.set(1.95, .82, -2.45); scene.add(cup);
+cyl(.048, .04, .09, 0xeee6d6, 0, 0, 0, cup, { rough: .4 });
+const phone = new THREE.Group(); phone.position.set(3.0, .785, -2.38); scene.add(phone);
+box(.075, .012, .15, 0x15161f, 0, 0, 0, phone, { rough: .3 });
+box(.065, .002, .135, 0x6f8cff, 0, .008, 0, phone, { emissive: 0x6f8cff, ei: .9 });
+
+const chair = new THREE.Group(); chair.position.set(2.5, 0, -1.72); scene.add(chair);
+box(.46, .05, .46, 0x55607f, 0, .46, 0, chair); box(.46, .5, .05, 0x55607f, 0, .76, .2, chair);
+const chairCol = collider(2.26, 2.74, 0, .5, -1.96, -1.48);
+
+const shelfMat = mat(0x5a3f2c);
+box(1.6, 1.9, .04, shelfMat, -.2, .95, 2.95);
+[.04, .49, .94, 1.39, 1.88].forEach(y => box(1.6, .04, .32, shelfMat, -.2, y, 2.79));
+collider(-1.02, .62, 0, 1.9, 2.6, 3);
+const bookCols = [0x9d3b3b, 0x2a3f9d, 0xd9a441, 0x3f7a5a, 0x6a4a8a, 0xd9d4c7];
+const books = [];
+[.06, .51, .96, 1.41].forEach(y0 => {
+  let x = -.95;
+  while (x < .5) {
+    const w = rnd(.045, .08), h = rnd(.2, .29);
+    books.push(box(w, h, .2, bookCols[Math.floor(Math.random() * bookCols.length)], x + w / 2, y0 + h / 2, 2.76));
+    x += w + .006;
+  }
+});
+box(1.6, 2.2, .62, 0x4f3a2c, -3.1, 1.1, 2.66);
+collider(-3.9, -2.3, 0, 2.2, 2.35, 3);
+
+// Zimmertür
+const door = new THREE.Group(); door.position.set(3.99, 0, .9); scene.add(door);
+box(.05, 2.1, 1.0, 0x6e5140, 0, 1.05, .5, door);
+const doorCol = collider(3.9, 4.1, 0, 2.2, 0.9, 1.9);
+
+// Traumautomat
+box(.6, 1.8, .8, 0x1d2550, 3.65, .9, -.1, scene, { rough: .45, metal: .35 });
+box(.62, .06, .82, 0x8fe3ff, 3.65, 1.83, -.1, scene, { emissive: 0x8fe3ff, ei: .9 });
+const autoScreen = new THREE.Mesh(new THREE.PlaneGeometry(.6, .6), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#10132a'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#8fe3ff'; g.lineWidth = 6; g.strokeRect(8, 8, 240, 240);
+  g.fillStyle = '#8fe3ff'; g.textAlign = 'center'; g.font = 'bold 40px monospace';
+  g.fillText('TRAUM', 128, 96); g.fillText('AUTOMAT', 128, 142);
+  g.fillStyle = '#ffb866'; g.font = '20px monospace'; g.fillText('Wünsch dir was.', 128, 200);
+}) }));
+autoScreen.rotation.y = -Math.PI / 2; autoScreen.position.set(3.345, 1.3, -.1); scene.add(autoScreen);
+collider(3.35, 3.95, 0, 1.8, -.5, .3);
+
+/* ---------- AKT 2: DIE WOHNUNG (x: 4.1..15.5, z: -4.5..5.5) ---------- */
+// Flur (x: 4.1..7.5, z: -1.5..3.5)
+const floorHall = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 5.0), floorMat);
+floorHall.rotation.x = -Math.PI / 2; floorHall.position.set(5.8, 0, 1.0); scene.add(floorHall);
+box(3.6, .1, 5.1, 0x262b45, 5.8, 3.05, 1.0);
+box(3.5, 3, .1, wallMat, 5.8, 1.5, -1.5);
+box(3.5, 3, .1, wallMat, 5.8, 1.5, 3.5);
+collider(4.0, 7.6, 0, 3, -1.6, -1.4);
+collider(4.0, 7.6, 0, 3, 3.4, 3.6);
+const hallLight = new THREE.PointLight(0xffcf87, 14, 9, 2); hallLight.position.set(5.8, 2.5, 1.0); scene.add(hallLight);
+
+// Küche (x: 7.5..13.5, z: -4.5..0.5)
+const floorKit = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 5.0), tileMat);
+floorKit.rotation.x = -Math.PI / 2; floorKit.position.set(10.5, 0, -2.0); scene.add(floorKit);
+box(6.1, .1, 5.1, 0x2a314f, 10.5, 3.05, -2.0);
+box(6.0, 3, .1, wallMat, 10.5, 1.5, -4.5);
+box(.1, 3, 5.0, wallMat, 13.5, 1.5, -2.0);
+box(.1, 3, 3.0, wallMat, 7.5, 1.5, -3.0);
+collider(7.4, 13.6, 0, 3, -4.6, -4.4);
+collider(13.4, 13.6, 0, 3, -4.5, 0.5);
+collider(7.4, 7.6, 0, 3, -4.5, -1.5);
+// Küchenzeile & Kühlschrank
+box(4.2, .9, .7, 0xd9d4c7, 10.6, .45, -4.1);
+box(4.24, .05, .74, darkWood, 10.6, .92, -4.1);
+box(.85, 2.0, .75, 0xe8eef5, 12.9, 1.0, -3.9);
+collider(8.5, 13.4, 0, 2.0, -4.45, -3.65);
+const kitLight = new THREE.PointLight(0xffe6b3, 18, 11, 2); kitLight.position.set(10.5, 2.6, -2.0); scene.add(kitLight);
+
+// Wohnzimmer (x: 7.5..14.5, z: 0.5..5.5)
+const floorLiv = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 5.0), floorMat);
+floorLiv.rotation.x = -Math.PI / 2; floorLiv.position.set(11.0, 0, 3.0); scene.add(floorLiv);
+box(7.1, .1, 5.1, 0x262b45, 11.0, 3.05, 3.0);
+box(7.0, 3, .1, wallMat, 11.0, 1.5, 5.5);
+box(.1, 3, 5.0, wallMat, 14.5, 1.5, 3.0);
+box(.1, 3, 2.0, wallMat, 7.5, 1.5, 4.5);
+collider(7.4, 14.6, 0, 3, 5.4, 5.6);
+collider(14.4, 14.6, 0, 3, 0.5, 5.5);
+collider(7.4, 7.6, 0, 3, 3.5, 5.5);
+// Sofa, Couchtisch & Traum-TV
+box(2.4, .45, .95, 0x455a7a, 10.5, .225, 4.8);
+box(2.4, .55, .22, 0x3b4d69, 10.5, .7, 5.16);
+collider(9.3, 11.7, 0, .9, 4.3, 5.3);
+box(1.3, .38, .7, woodMat, 10.5, .19, 3.3);
+collider(9.85, 11.15, 0, .38, 2.95, 3.65);
+box(1.6, .45, .5, darkWood, 13.9, .225, 3.0);
+box(.1, .75, 1.3, 0x141622, 13.9, .95, 3.0);
+const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.22, .68), new THREE.MeshBasicMaterial({ map: starTex }));
+tvScreen.rotation.y = -Math.PI / 2; tvScreen.position.set(13.845, .95, 3.0); scene.add(tvScreen);
+collider(13.6, 14.2, 0, 1.4, 2.3, 3.7);
+const livLight = new THREE.PointLight(0x9fb8ff, 16, 12, 2); livLight.position.set(11.0, 2.5, 3.0); scene.add(livLight);
+
+// Schwebende Akt-2-Deko (Donuts & Wasserkugeln)
+const aptFloaters = [];
+for (let i = 0; i < 6; i++) {
+  const donut = new THREE.Mesh(new THREE.TorusGeometry(.08, .035, 10, 18), mat(i % 2 ? 0xff85a1 : 0xffb866, { rough: .4 }));
+  donut.position.set(rnd(8.5, 12.5), rnd(1.3, 2.4), rnd(-3.8, -0.5));
+  scene.add(donut); aptFloaters.push(donut);
+}
+for (let i = 0; i < 5; i++) {
+  const wball = new THREE.Mesh(new THREE.SphereGeometry(rnd(.12, .22), 16, 14), mat(0x7fd8ff, { rough: .08, opacity: .45 }));
+  wball.position.set(rnd(12.2, 14.0), rnd(1.2, 2.5), rnd(1.2, 4.5));
+  scene.add(wball); aptFloaters.push(wball);
+}
+
+// Umgebungslicht & Staub
+scene.add(new THREE.HemisphereLight(0x6475b0, 0x261c15, 1.25));
+const DUST = 240, dustPos = new Float32Array(DUST * 3);
+for (let i = 0; i < DUST; i++) { dustPos[i * 3] = rnd(-3.8, 14.2); dustPos[i * 3 + 1] = rnd(0, 3); dustPos[i * 3 + 2] = rnd(-4.2, 5.2); }
+const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffd9a0, size: .018, transparent: true, opacity: .5, depthWrite: false })));
+
+/* ---------- Schwebende Zimmer-Objekte & Blockaden ---------- */
+const floaters = [];
+function floater(obj, target, spin = .3) {
+  const f = { obj, base: obj.position.clone(), target: new THREE.Vector3(...target), on: false, t: 0, spin, phase: rnd(0, 6.28), ax: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize() };
+  floaters.push(f); return f;
+}
+const fCup = floater(cup, [1.5, 1.55, -1.5], .35);
+const fPhone = floater(phone, [2.95, 1.7, -1.3], .5);
+const fLamp = floater(lamp, [-1.5, 1.75, -1.9], .07);
+const fChair = floater(chair, [2.1, 1.15, -.9], .22);
+const fBooks = books.filter((_, i) => i % 3 === 0).map(b => floater(b, [rnd(-1.8, 1.4), rnd(1.5, 2.5), rnd(.3, 2.1)], rnd(.2, .5)));
+
+const blockers = [];
+function mkBlocker(name, obj, home, away) {
+  obj.position.set(...home); scene.add(obj);
+  blockers.push({ name, obj, home: new THREE.Vector3(...home), away: new THREE.Vector3(...away), cleared: false, t: 0, phase: rnd(0, 6.28) });
+}
+{
+  const sessel = new THREE.Group();
+  box(.62, .24, .6, 0x7a5a48, 0, 0, 0, sessel); box(.62, .5, .14, 0x7a5a48, 0, .32, .23, sessel);
+  mkBlocker('Sessel', sessel, [2.72, .95, -.15], [3.2, 2.55, 2.4]);
+  const korb = new THREE.Group();
+  cyl(.3, .24, .4, 0xd9d4c7, 0, 0, 0, korb);
+  mkBlocker('Wäschekorb', korb, [2.62, 1.6, .28], [1.7, 2.62, 2.5]);
+  const karton = new THREE.Group();
+  box(.52, .42, .52, 0xb08a5a, 0, 0, 0, karton);
+  mkBlocker('Umzugskarton', karton, [2.7, .62, -.62], [3.3, 2.62, -1.9]);
+}
+const automatFree = () => blockers.every(b => b.cleared);
+
+/* ---------- 3D-ASSETS: EGO-HÄNDE & WERKZEUGE (GitHub OBJ+MTL + Fallback) ---------- */
+const viewModel = new THREE.Group();
+viewModel.position.set(0, -0.34, -0.52);
+camera.add(viewModel);
+
+const leftHandPivot = new THREE.Group(); leftHandPivot.position.set(-0.26, -0.02, 0.02);
+const rightHandPivot = new THREE.Group(); rightHandPivot.position.set(0.26, -0.02, 0.02);
+viewModel.add(leftHandPivot, rightHandPivot);
+
+const handMatNormal = mat(0xf1c29b, { rough: 0.65 });
+const handMatMagnet = mat(0x5ce1ff, { emissive: 0x00b4d8, ei: 1.1, rough: 0.25, metal: 0.5 });
+
+function buildFallbackHands() {
+  const mk = (side) => {
+    const g = new THREE.Group();
+    box(0.09, 0.04, 0.14, handMatNormal, 0, 0, 0, g);
+    for (let i = 0; i < 4; i++) box(0.017, 0.025, 0.07, handMatNormal, (i - 1.5) * 0.021, 0, -0.09, g);
+    box(0.022, 0.025, 0.055, handMatNormal, side * -0.05, -0.01, -0.03, g);
+    return g;
+  };
+  leftHandPivot.add(mk(-1));
+  rightHandPivot.add(mk(1));
+}
+
+function splitAndAttachHands(rawGroup) {
+  // Die OBJ-Datei enthält 6 verschiedene Hand-Posen; wir extrahieren eine linke (x < 0) und rechte (x > 0) Hand
+  const leftGeos = [], rightGeos = [];
+  rawGroup.traverse(child => {
+    if (!child.isMesh || !child.geometry) return;
+    const g = child.geometry;
+    const pos = g.attributes.position;
+    if (!pos) return;
+    const idx = g.index;
+    const triCount = idx ? idx.count / 3 : pos.count / 3;
+    const lArr = [], rArr = [];
+    for (let t = 0; t < triCount; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      const cx = (pos.getX(i0) + pos.getX(i1) + pos.getX(i2)) / 3;
+      const cy = (pos.getY(i0) + pos.getY(i1) + pos.getY(i2)) / 3;
+      if (cy > 16) { // obere Handreihe auswählen
+        const target = cx < 0 ? lArr : rArr;
+        [i0, i1, i2].forEach(vi => target.push(pos.getX(vi), pos.getY(vi), pos.getZ(vi)));
+      }
+    }
+    if (lArr.length) {
+      const ng = new THREE.BufferGeometry();
+      ng.setAttribute('position', new THREE.Float32BufferAttribute(lArr, 3));
+      ng.computeVertexNormals(); leftGeos.push(ng);
+    }
+    if (rArr.length) {
+      const ng = new THREE.BufferGeometry();
+      ng.setAttribute('position', new THREE.Float32BufferAttribute(rArr, 3));
+      ng.computeVertexNormals(); rightGeos.push(ng);
+    }
+  });
+
+  if (!leftGeos.length || !rightGeos.length) { buildFallbackHands(); return; }
+
+  const setupHand = (geos, pivot, isLeft) => {
+    const holder = new THREE.Group();
+    geos.forEach(g => {
+      const m = new THREE.Mesh(g, handMatNormal);
+      m.userData.isHandMesh = true;
+      holder.add(m);
+    });
+    const b = new THREE.Box3().setFromObject(holder);
+    const center = b.getCenter(new THREE.Vector3());
+    const size = b.getSize(new THREE.Vector3());
+    const sc = 0.22 / Math.max(size.x, size.y, size.z, 0.001);
+    holder.children.forEach(m => m.position.sub(center));
+    holder.scale.setScalar(sc);
+    holder.rotation.set(-1.15, isLeft ? 0.35 : -0.35, isLeft ? -0.25 : 0.25);
+    pivot.add(holder);
+  };
+  setupHand(leftGeos, leftHandPivot, true);
+  setupHand(rightGeos, rightHandPivot, false);
+}
+
+new MTLLoader().load(ASSETS.handsMtl, materials => {
+  materials.preload();
+  const objLoader = new OBJLoader();
+  objLoader.setMaterials(materials);
+  objLoader.load(ASSETS.handsObj, splitAndAttachHands, undefined, buildFallbackHands);
+}, undefined, () => {
+  new OBJLoader().load(ASSETS.handsObj, splitAndAttachHands, undefined, buildFallbackHands);
+});
+
+// 3D-Werkzeuge an der rechten Hand (Kescher, Staubsauger, Regenschirm)
+const toolKescher = new THREE.Group();
+cyl(0.012, 0.014, 0.55, 0xc99e67, 0, 0.15, -0.22, toolKescher).rotation.x = Math.PI / 2;
+const netRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.012, 10, 24), mat(0x8fe3ff, { emissive: 0x8fe3ff, ei: 0.35 }));
+netRing.position.set(0, 0.15, -0.62); toolKescher.add(netRing);
+const netBag = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.26, 16, 1, true), mat(0xdff7ff, { opacity: 0.42, rough: 0.9 }));
+netBag.position.set(0, 0.02, -0.62); toolKescher.add(netBag);
+toolKescher.visible = false; rightHandPivot.add(toolKescher);
+
+const toolSauger = new THREE.Group();
+cyl(0.032, 0.036, 0.62, 0x333952, 0, 0.06, -0.28, toolSauger, { metal: 0.6, rough: 0.3 }).rotation.x = Math.PI / 2;
+cyl(0.055, 0.032, 0.12, 0xff6b6b, 0, 0.06, -0.62, toolSauger).rotation.x = Math.PI / 2;
+toolSauger.visible = false; rightHandPivot.add(toolSauger);
+
+const toolUmbrella = new THREE.Group();
+toolUmbrella.position.set(0, 0.65, -0.15);
+const umbCanopy = new THREE.Mesh(new THREE.ConeGeometry(0.65, 0.28, 16, 1, true), mat(0xffb866, { opacity: 0.85 }));
+toolUmbrella.add(umbCanopy);
+cyl(0.012, 0.012, 0.7, 0x333333, 0, -0.35, 0, toolUmbrella);
+toolUmbrella.visible = false; camera.add(toolUmbrella);
+
+function refreshViewModel() {
+  toolKescher.visible = S.up.kescher && !S.up.sauger;
+  toolSauger.visible = S.up.sauger;
+  viewModel.traverse(ch => {
+    if (ch.userData && ch.userData.isHandMesh) {
+      ch.material = S.up.magnet ? handMatMagnet : handMatNormal;
+    }
+  });
+}
+
+/* ---------- 3D-ASSET: KATZE GRAVY (GitHub OBJ+MTL + Fallback) ---------- */
+const gravy = new THREE.Group();
+const gravyMeshHolder = new THREE.Group();
+gravy.add(gravyMeshHolder);
+const gravyBag = box(0.22, 0.16, 0.18, 0x2a3f9d, 0, 0.28, -0.05, gravy);
+gravyBag.visible = false;
+
+function buildFallbackCat() {
+  const fur = mat(0x8a5a34, { rough: 1 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), fur);
+  body.scale.set(.8, .72, 1.5); body.position.y = 0.2; gravyMeshHolder.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.125, 14, 10), fur);
+  head.position.set(0, 0.3, 0.28); gravyMeshHolder.add(head);
+}
+
+function attachCatModel(obj) {
+  const b = new THREE.Box3().setFromObject(obj);
+  const size = b.getSize(new THREE.Vector3());
+  const center = b.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+  const sc = 0.58 / maxDim;
+  obj.position.set(-center.x * sc, -b.min.y * sc, -center.z * sc);
+  obj.scale.setScalar(sc);
+  obj.traverse(ch => {
+    if (ch.isMesh && ch.material) {
+      const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+      mats.forEach(m => { m.roughness = 0.85; m.metalness = 0.05; });
+    }
+  });
+  gravyMeshHolder.add(obj);
+}
+
+new MTLLoader().load(ASSETS.catMtl, materials => {
+  materials.preload();
+  const objLoader = new OBJLoader();
+  objLoader.setMaterials(materials);
+  objLoader.load(ASSETS.catObj, attachCatModel, undefined, buildFallbackCat);
+}, undefined, () => {
+  new OBJLoader().load(ASSETS.catObj, attachCatModel, undefined, buildFallbackCat);
+});
+
+const BED_SPOT = new THREE.Vector3(-3.1, .62, -1.35);
+gravy.position.copy(BED_SPOT); gravy.rotation.y = 1.9; scene.add(gravy);
+
+let gState = 'sleep', purrT = 0, petCd = 0, bonusT = 0, talkT = 34, questT = -1, bubbleT = 0;
+let gravyWanderTarget = new THREE.Vector3(-1.2, 0.9, 0.5);
+let gravyWanderTimer = 2, gravyAutoCollectTimer = 11;
+
+/* ---------- Riss-Anomalien & Erinnerungen ---------- */
+const TYPES = {
+  hair:   { name: 'Haarriss', value: 1, size: .36, need: false },
+  rift:   { name: 'Riss', value: 3, size: .72, need: true },
+  drop:   { name: 'Tropfen-Anomalie', value: 2, size: .2, need: true },
+  gold:   { name: 'Goldener Riss', value: 12, size: .52, need: false },
+  memory: { name: 'Erinnerungs-Foto (+1 SP)', value: 5, size: .48, need: false },
+};
+const GOLD_SPOTS = [[-3.1, .18, -1.25], [.62, 1.27, -2.93], [-3.1, 2.55, 2.6]];
+const MEMORY_SPOTS = [
+  { pos: [-0.2, 2.08, 2.75], text: 'Erinnerung #1: Ein Foto auf dem Regal – dein erster Tag mit Gravy.' },
+  { pos: [12.9, 2.25, -3.9], text: 'Erinnerung #2: Ein alter Einkaufszettel oben auf dem Kühlschrank.' },
+  { pos: [10.5, 2.1, 4.9],   text: 'Erinnerung #3: Konzertticket hinter dem Sofa.' },
+  { pos: [5.8, 2.35, 1.0],   text: 'Erinnerung #4: Sternenkarte im Flur.' },
+];
+
+const rifts = [];
+const dropGeo = new THREE.SphereGeometry(.1, 18, 14);
+function addRift(type, x, y, z, extra = {}) {
+  const T = TYPES[type];
+  let obj, m;
+  if (type === 'drop') {
+    m = new THREE.MeshStandardMaterial({ color: 0xffb866, emissive: 0xff9a3d, emissiveIntensity: .7, roughness: .12, transparent: true, opacity: .88 });
+    obj = new THREE.Mesh(dropGeo, m);
+  } else {
+    const tex = type === 'gold' ? goldTex : type === 'memory' ? memTex : riftTexs[Math.floor(Math.random() * riftTexs.length)];
+    m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, rotation: rnd(-.5, .5) });
+    obj = new THREE.Sprite(m);
+  }
+  obj.position.set(x, y, z); obj.scale.setScalar(.001); scene.add(obj);
+  const r = {
+    type, T, obj, mat: m, pos: obj.position, size: T.size, phase: rnd(0, 6.28),
+    state: 'idle', t: 0, born: 0, life: extra.life ?? Infinity,
+    goldIdx: extra.goldIdx ?? -1, memIdx: extra.memIdx ?? -1,
+    vel: extra.vel ?? new THREE.Vector3(rnd(-.08, .08), rnd(-.03, .03), rnd(-.08, .08))
+  };
+  rifts.push(r); return r;
+}
+
+function insideCollider(x, y, z, pad) {
+  for (const c of colliders) if (c.on && x > c.x0 - pad && x < c.x1 + pad && y > c.y0 - pad && y < c.y1 + pad && z > c.z0 - pad && z < c.z1 + pad) return true;
+  return false;
+}
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), fwd = new THREE.Vector3();
+
+function spawnRandom() {
+  const g = gravityPct(), net = hasNet();
+  const act2 = g <= 95;
+  const roll = Math.random();
+  let type = 'hair';
+  if (roll < (net ? .24 : .12)) type = 'rift';
+  else if (net && roll < .34) type = 'drop';
+  if (!net && type === 'rift' && rifts.filter(r => r.type === 'rift').length >= 2) type = 'hair';
+
+  for (let k = 0; k < 18; k++) {
+    let x, z;
+    if (act2 && Math.random() < 0.65) {
+      x = rnd(4.5, 13.8); z = rnd(-4.0, 4.8);
+    } else {
+      x = rnd(-3.4, 3.4); z = rnd(-2.4, 2.4);
+    }
+    const y = rnd(.55, 2.0 + (100 - g) * .06);
+    if (insideCollider(x, y, z, .32)) continue;
+    if (Math.hypot(x - P.pos.x, z - P.pos.z) < 1.1) continue;
+    tmp.set(x, y, z);
+    if (rifts.some(r => r.pos.distanceToSquared(tmp) < .55)) continue;
+    addRift(type, x, y, z, type === 'drop' ? { life: 45 } : {});
+    return;
+  }
+}
+function spawnSpecials() {
+  GOLD_SPOTS.forEach((p, i) => { if (!S.gold[i]) addRift('gold', ...p, { goldIdx: i }); });
+  MEMORY_SPOTS.forEach((m, i) => { if (!S.memories[i]) addRift('memory', ...m.pos, { memIdx: i }); });
+}
+
+/* ---------- Wecker-Drohne (Automatisierung) ---------- */
+const drone = new THREE.Group();
+cyl(0.11, 0.11, 0.08, 0xff6b6b, 0, 0, 0, drone).rotation.x = Math.PI / 2;
+cyl(0.09, 0.09, 0.085, 0xffffff, 0, 0, 0, drone).rotation.x = Math.PI / 2;
+const droneProp = box(0.32, 0.01, 0.03, 0x8fe3ff, 0, 0.13, 0, drone, { emissive: 0x8fe3ff, ei: 0.7 });
+drone.position.set(2.5, 1.8, 0.5);
+drone.visible = false;
+scene.add(drone);
+let droneTimer = 6;
+
+/* ---------- Audio ---------- */
+let ac = null, master = null, noiseBuf = null, muted = false;
+function initAudio() {
+  if (ac) { ac.resume && ac.resume(); return; }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = muted ? 0 : .55; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  } catch (e) { ac = null; }
+}
+function tone(f, t0, dur, type = 'sine', vol = .18, f2) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+const sfx = {
+  crackle() { tone(rnd(1800, 2600), 0, .1, 'sine', .07, 3200); },
+  ding() { tone(587, 0, .4, 'triangle', .2); tone(440, .12, .5, 'triangle', .18); },
+  tray() { tone(784, 0, .16, 'sine', .09, 987); },
+  cash() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .06, .22, 'triangle', .15)); },
+  buy() { tone(240, 0, .4, 'sine', .16, 880); },
+  push() { tone(160, 0, .24, 'sine', .2, 85); },
+  deny() { tone(165, 0, .14, 'square', .06); },
+  door() { tone(85, 0, 1.5, 'sawtooth', .05, 145); },
+  purr() { tone(95, 0, 1.8, 'sine', .12, 110); },
+};
+
+/* ---------- HUD & Windows-Tray-Benachrichtigungen ---------- */
+const gBar = $('gBar');
+for (let i = 0; i < 20; i++) gBar.appendChild(document.createElement('i'));
+
+function trayNotify(title, text) {
+  const stack = $('trayStack');
+  const el = document.createElement('div');
+  el.className = 'tray';
+  el.innerHTML = `<div class="trayHead"><span class="trayIco">i</span><span>${title}</span></div><div>${text}</div>`;
+  stack.appendChild(el);
+  while (stack.children.length > 2) stack.firstChild.remove();
+  sfx.tray();
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .35s'; setTimeout(() => el.remove(), 360); }, 4200);
+}
+
+function say(text, dur = 6) { $('bubbleTxt').textContent = text; $('bubble').hidden = false; bubbleT = dur; }
+
+function objective() {
+  const g = gravityPct();
+  if (g <= 85.01) return 'Akt 2 abgeschlossen! Erkunde weiter oder starte eine neue Nacht.';
+  if (g <= 95.01) return 'Akt 2 (Die Wohnung): Sammle Risse in Flur, Küche & Wohnzimmer bis 85 % Schwerkraft.';
+  if (S.rifts === 0) return 'Über deinem Getränk auf dem Nachttisch knistert ein Haarriss. Sammle ihn ein.';
+  if (!S.delivered) {
+    if (S.bag < capacity()) return `Sammle Risse, bis der Zwischenspeicher voll ist (${S.bag}/${capacity()}).`;
+    if (!automatFree()) return 'Schieb die schwebenden Möbel vom Traumautomaten an der Tür weg.';
+    return 'Gib die Risse am Traumautomaten an der Tür ab.';
+  }
+  if (!S.bought) return S.energy >= 10 ? 'Wünsch dir am Traumautomaten ein Werkzeug.' : 'Sammle Risse und gib sie am Traumautomaten ab.';
+  return `Senke die Schwerkraft auf 95 %, damit sich die Zimmertür zur Wohnung öffnet.`;
+}
+
+function updateHud() {
+  const g = gravityPct();
+  $('gPct').textContent = g.toFixed(2).replace('.', ',') + ' %';
+  $('actBadge').textContent = g <= 95 ? 'Akt 2 · Die Wohnung' : 'Akt 1 · Das Zimmer';
+  const pctNorm = g > 95 ? (g - 95) / 5 : (g - 85) / 10;
+  const on = Math.ceil(pctNorm * 20 - 1e-6);
+  [...gBar.children].forEach((b, i) => b.classList.toggle('off', i >= on));
+  $('mem').textContent = S.energy + ' TE';
+  $('bag').textContent = S.bag + ' / ' + capacity();
+  $('sp').textContent = availSP() + ' SP';
+  $('tool').textContent = S.up.magnet ? 'Magnet-Handschuhe' : S.up.sauger ? 'Staubsauger' : S.up.kescher ? 'Kescher' : 'Bloße Hände';
+  $('bonusRow').hidden = bonusT <= 0;
+  if (bonusT > 0) $('bonus').textContent = '×2 · ' + Math.ceil(bonusT) + ' s';
+  $('objTxt').textContent = objective();
+  gravyBag.visible = g <= 95;
+  drone.visible = S.up.drone;
+}
+
+/* ---------- Modale Dialoge, Shop & Skilltree (mit garantiertem Mauszeiger) ---------- */
+let dlgOpen = false, shopOpen = false, skillOpen = false;
+const dq = [];
+
+function unlockCursorForUI() {
+  actionHeld = false; jumpHeld = false;
+  for (const k in keys) keys[k] = false;
+  stage.classList.remove('locked');
+  if (document.pointerLockElement) {
+    try { document.exitPointerLock(); } catch (e) {}
+  }
+}
+
+function setPaused() {
+  paused = dlgOpen || shopOpen || skillOpen;
+  if (paused) unlockCursorForUI();
+}
+
+function openDialog(d) {
+  if (dlgOpen) { dq.push(d); return; }
+  dlgOpen = true; setPaused();
+  $('dlgT').textContent = d.title;
+  $('dlgBody').innerHTML = d.html;
+  const bb = $('dlgBtns'); bb.innerHTML = '';
+  const shownAt = performance.now();
+  d.buttons.forEach(b => {
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'btn' + (b.primary ? ' big' : ''); el.textContent = b.label;
+    el.onclick = () => { if (performance.now() - shownAt < 280) return; closeDialog(); b.fn && b.fn(); };
+    bb.appendChild(el);
+  });
+  $('dlg').hidden = false; $('dlgWin').focus(); sfx.ding();
+}
+
+function closeDialog() {
+  $('dlg').hidden = true; dlgOpen = false;
+  if (dq.length) { openDialog(dq.shift()); return; }
+  setPaused(); requestLock();
+}
+
+// Nur bei großen Story-Meilensteinen ein modales Fenster, sonst Windows-Tray-Mitteilungen!
+const MAJOR_MS = {
+  98: { fx: 'Die Bücher schweben aus dem Regal. Gravy wacht auf und kann sprechen!', q: '„Endlich verstehst du mich. Ich sag dir seit Jahren, dass du zu viel schläfst.“', who: '— Gravy' },
+  95: { fx: 'Die Zimmertür öffnet sich! Akt 2 (Die Wohnung) ist jetzt frei begehbar. Gravy trägt einen Mini-Rucksack.', q: '„Die Tür geht von allein auf. Ich war das nicht. Komm, schauen wir in der Küche.“', who: '— Gravy' },
+  90: { fx: 'In der Küche schweben Donuts und im Wohnzimmer zeigt der Fernseher nur noch Sterne.', q: '„Der Fernseher hat besseres Programm als sonst.“', who: '— Gravy' },
+  85: { fx: 'Schwerkraft bei 85 %! Draußen vor dem Fenster beginnt die Straße zu beben.', q: '„Nächster Halt: die Straße. Aber für heute hast du Akt 2 geknackt.“', who: '— Gravy' },
+};
+
+function applyDrop(n, instant) {
+  const go = f => { f.on = true; if (instant) f.t = 1; };
+  if (n >= 1) { go(fCup); if (gState === 'sleep') gState = 'float'; }
+  if (n >= 2) { fBooks.forEach(go); gState = 'awake'; }
+  if (n >= 3) go(fPhone);
+  if (n >= 4) { go(fLamp); go(fChair); chairCol.on = false; }
+  if (n >= 5) { doorCol.on = false; if (instant) doorK = 1; }
+}
+
+function checkMilestones() {
+  const drop = Math.min(15, Math.floor(S.points * 15 / GOAL + 1e-9));
+  while (S.shownDrop < drop) {
+    S.shownDrop++;
+    const p = 100 - S.shownDrop;
+    applyDrop(S.shownDrop, false);
+    if (MAJOR_MS[p]) {
+      const m = MAJOR_MS[p];
+      openDialog({
+        title: 'gravity.exe',
+        html: `<div class="dl"><div class="ico">×</div><div><p><b>gravity.exe reagiert nicht mehr.</b></p><p>Die Schwerkraft ist auf ${p} % gesunken.</p></div></div><p class="fx">${m.fx}</p><p class="gq">${m.q}<span>${m.who}</span></p>`,
+        buttons: [{ label: 'Warten', fn: () => { if (p === 95) sfx.door(); if (p === 98) questT = 6; if (p === 85) showEnd(); } }, { label: 'Schließen', fn: () => { if (p === 95) sfx.door(); if (p === 85) showEnd(); } }],
+      });
+    } else {
+      trayNotify(`gravity.exe · Schwerkraft ${p} %`, `Ein weiterer Riss entzieht dem Traum Schwerkraft. Deine Sprünge werden leichter.`);
+    }
+  }
+}
+
+function fmtTime(s) { return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+function showEnd() {
+  S.finished = true; save();
+  openDialog({
+    title: 'gravity.exe — Akt 1 & 2 geschafft!',
+    html: `<div class="dl"><div class="ico">✓</div><div><p><b>Die Wohnung hebt ab (85 % Schwerkraft).</b></p><p>Du hast das Zimmer und die Wohnung gemeistert. Weiter geht es demnächst in Akt 3 auf der Straße!</p></div></div>
+    <table class="stats"><tbody>
+    <tr><td>Spielzeit</td><td>${fmtTime(S.time)}</td></tr>
+    <tr><td>Gesammelte Risse</td><td>${S.rifts}</td></tr>
+    <tr><td>Traumenergie verdient</td><td>${S.earned} TE</td></tr>
+    <tr><td>Erinnerungen gefunden</td><td>${totalSP()} / 4</td></tr>
+    <tr><td>Gravy gestreichelt</td><td>${S.pets}×</td></tr>
+    </tbody></table>`,
+    buttons: [
+      { label: 'Weiterträumen', primary: true },
+      { label: 'Neue Nacht', fn: () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); } },
+    ],
+  });
+}
+
+/* ---------- Shop ---------- */
+const ITEMS = [
+  { id: 'kescher',  name: 'Kescher', cost: 10, desc: 'Schmetterlingsnetz. Fängt Tropfen und handgroße Risse aus größerer Distanz.' },
+  { id: 'sneaker',  name: 'Sneaker', cost: 15, desc: 'Statt Hausschuhen. Du läufst spürbar schneller.' },
+  { id: 'rucksack', name: 'Wanderrucksack', cost: 20, desc: 'Zwischenspeicher +7 Risse.' },
+  { id: 'umbrella', name: 'Traum-Regenschirm', cost: 30, desc: 'Leertaste in der Luft gedrückt halten: sanftes Gleiten.' },
+  { id: 'sauger',   name: 'Staubsauger', cost: 45, need: 'kescher', desc: 'Sammeln gedrückt halten: saugt Risse auf Distanz ein (+10 Kapazität).' },
+  { id: 'drone',    name: 'Wecker-Drohne', cost: 65, desc: 'Schwebender Wecker mit Propeller, der selbstständig Risse sammelt.' },
+  { id: 'magnet',   name: 'Magnet-Handschuhe', cost: 90, need: 'sauger', desc: 'Risse in deiner Nähe fliegen von selbst zu deinen leuchtenden Händen.' },
+];
+const itemCost = it => Math.round(it.cost * (S.skills.discount ? 0.8 : 1));
+
+function renderShop() {
+  $('shopMem').textContent = S.energy + ' TE';
+  const ul = $('items'); ul.innerHTML = '';
+  ITEMS.forEach(it => {
+    const c = itemCost(it);
+    const li = document.createElement('li');
+    const info = document.createElement('div'); info.className = 'info';
+    info.innerHTML = `<b>${it.name}</b><span>${it.desc}</span>`;
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
+    if (S.up[it.id]) { btn.textContent = 'Materialisiert'; btn.disabled = true; }
+    else if (it.need && !S.up[it.need]) { btn.textContent = 'Erst: ' + ITEMS.find(i => i.id === it.need).name; btn.disabled = true; }
+    else { btn.textContent = 'Wünschen · ' + c + ' TE'; btn.disabled = S.energy < c; btn.onclick = () => buy(it); }
+    li.append(info, btn); ul.appendChild(li);
+  });
+}
+function buy(it) {
+  const c = itemCost(it);
+  if (S.energy < c || S.up[it.id]) return;
+  S.energy -= c; S.up[it.id] = true; S.bought = true;
+  sfx.buy(); trayNotify('Traumautomat', `${it.name} hat sich materialisiert.`);
+  refreshViewModel(); renderShop(); updateHud(); save();
+}
+function openShop() {
+  if (!started || dlgOpen || skillOpen) return;
+  if (!nearAutomat()) { trayNotify('Traumautomat', 'Du musst näher an den Traumautomaten an der Zimmertür.'); return; }
+  if (!automatFree()) { trayNotify('Traumautomat', 'Schieb erst die schwebenden Möbel vor dem Automaten weg.'); sfx.deny(); return; }
+  shopOpen = true; setPaused(); renderShop(); $('shop').hidden = false; $('shopWin').focus();
+}
+function closeShop() { if (!shopOpen) return; $('shop').hidden = true; shopOpen = false; setPaused(); requestLock(); }
+$('shopClose').onclick = closeShop; $('shopX').onclick = closeShop;
+
+/* ---------- Skilltree (mit funktionierender Maus) ---------- */
+const SKILL_BRANCHES = [
+  { title: 'Sammler-Zweig', nodes: [
+    { id: 'reach1',  name: 'Lange Arme', desc: '+35 % Sammel-Reichweite' },
+    { id: 'double1', name: 'Doppel-Riss', desc: '25 % Chance auf doppelte TE' },
+  ]},
+  { title: 'Bewegungs-Zweig', nodes: [
+    { id: 'jump1',  name: 'Feder-Pyjama', desc: '+20 % Sprungkraft' },
+    { id: 'speed1', name: 'Traum-Sprint', desc: '+20 % Lauftempo' },
+  ]},
+  { title: 'Automatisierung', nodes: [
+    { id: 'gravy1',    name: 'Fleißige Gravy', desc: 'Gravy sammelt 30 % schneller' },
+    { id: 'droneFast', name: 'Turbo-Wecker', desc: 'Drohne fliegt doppelt so schnell' },
+  ]},
+  { title: 'Traum-Zweig', nodes: [
+    { id: 'discount',  name: 'Klartraum-Rabatt', desc: '20 % günstigere Wünsche' },
+    { id: 'wallSense', name: 'Traumblick', desc: 'Risse leuchten heller' },
+  ]},
+];
+function renderSkilltree() {
+  $('spAvail').textContent = availSP() + ' SP';
+  const grid = $('skillGrid'); grid.innerHTML = '';
+  SKILL_BRANCHES.forEach(br => {
+    const col = document.createElement('div'); col.className = 'branch';
+    col.innerHTML = `<h3>${br.title}</h3>`;
+    br.nodes.forEach(nd => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skillNode' + (S.skills[nd.id] ? ' owned' : '');
+      btn.innerHTML = `<b>${nd.name} ${S.skills[nd.id] ? '✓' : '(1 SP)'}</b>${nd.desc}`;
+      btn.disabled = !S.skills[nd.id] && availSP() <= 0;
+      btn.onclick = () => {
+        if (!S.skills[nd.id] && availSP() > 0) {
+          S.skills[nd.id] = true; sfx.buy(); renderSkilltree(); updateHud(); save();
+        }
+      };
+      col.appendChild(btn);
+    });
+    grid.appendChild(col);
+  });
+}
+function openSkilltree() {
+  if (!started || dlgOpen || shopOpen) return;
+  skillOpen = true; setPaused(); renderSkilltree(); $('skillOverlay').hidden = false; $('skillWin').focus();
+}
+function closeSkilltree() {
+  if (!skillOpen) return;
+  $('skillOverlay').hidden = true; skillOpen = false; setPaused(); requestLock();
+}
+$('skillBtn').onclick = openSkilltree;
+$('skillClose').onclick = closeSkilltree;
+$('skillX').onclick = closeSkilltree;
+$('respecBtn').onclick = () => {
+  Object.keys(S.skills).forEach(k => S.skills[k] = false);
+  sfx.ding(); renderSkilltree(); updateHud(); save();
+};
+
+/* ---------- Aktionen & Sammeln ---------- */
+let actionHeld = false, jumpHeld = false, coolUntil = 0, fullWarnAt = 0, handSwing = 0;
+const camPos = camera.position;
+
+function aimAt(p, size, maxDist) {
+  tmp.copy(p).sub(camPos); const d = tmp.length();
+  if (d > maxDist) return Infinity;
+  const a = fwd.angleTo(tmp), tol = Math.max(.15, Math.atan(size * .78 / Math.max(d, .2)) + .08);
+  return a < tol ? a : Infinity;
+}
+function aimedRift() {
+  let best = null, bs = Infinity; const rc = reach();
+  for (const r of rifts) { if (r.state !== 'idle') continue; const a = aimAt(r.pos, r.size, rc); if (a < bs) { bs = a; best = r; } }
+  return best;
+}
+function aimedBlocker() {
+  let best = null, bs = Infinity;
+  for (const b of blockers) { if (b.cleared) continue; const a = aimAt(b.obj.position, .7, 3.2); if (a < bs) { bs = a; best = b; } }
+  return best;
+}
+const nearAutomat = () => Math.hypot(P.pos.x - 3.0, P.pos.z + .1) < 2.0;
+const nearGravy = () => gravy.position.distanceTo(camPos) < 2.8;
+
+function warnFull() {
+  const n = performance.now();
+  if (n > fullWarnAt) { fullWarnAt = n + 3200; trayNotify('Zwischenspeicher voll', 'Gib deine Risse am Traumautomaten neben der Zimmertür ab.'); sfx.deny(); }
+}
+function floatDrink() {
+  drink.visible = false;
+  addRift('drop', -1.74, .72, -2.6, { vel: new THREE.Vector3(.05, .16, .09) });
+  trayNotify('gravity.exe', 'Dein Getränk schwebt aus dem Glas!');
+}
+function collect(r, byHelper = false) {
+  if (!byHelper && S.bag >= capacity()) { warnFull(); return false; }
+  const mult = (bonusT > 0 ? 2 : 1) * (S.skills.double1 && Math.random() < 0.25 ? 2 : 1);
+  const first = S.rifts === 0;
+  r.state = 'collecting'; r.t = 0;
+  if (byHelper) {
+    S.energy += r.T.value; S.earned += r.T.value;
+  } else {
+    S.bag++; S.bagValue += r.T.value * mult;
+    handSwing = 1;
+  }
+  S.rifts++; S.points += r.T.value;
+  if (!byHelper) sfx.crackle();
+  if (r.goldIdx >= 0) { S.gold[r.goldIdx] = true; trayNotify('Goldener Riss!', `+${r.T.value * mult} TE im Zwischenspeicher.`); }
+  if (r.memIdx >= 0) { S.memories[r.memIdx] = true; trayNotify('Erinnerung gefunden (+1 SP)', MEMORY_SPOTS[r.memIdx].text); }
+  if (first) floatDrink();
+  checkMilestones(); updateHud();
+  return true;
+}
+function deliver() {
+  if (!automatFree()) { trayNotify('Traumautomat', 'Schwebende Möbel versperren den Traumautomaten.'); sfx.deny(); return; }
+  if (S.bag === 0) { openShop(); return; }
+  const v = S.bagValue, n = S.bag;
+  S.energy += v; S.earned += v; S.bag = 0; S.bagValue = 0; S.delivered = true;
+  sfx.cash(); trayNotify('Traumautomat', `+${v} Traumenergie gespeichert.`);
+  if (S.quest === 1) {
+    S.questCount += n;
+    if (S.questCount >= 20) { S.quest = 2; say('„Zwanzig. Na gut. Schau dich in der Wohnung um, sobald die Tür aufgeht.“', 7); }
+  }
+  updateHud(); save();
+}
+function pet() {
+  if (!started || paused || !nearGravy()) return;
+  if (gState !== 'awake') { trayNotify('Gravy', 'Gravy schläft tief und schnurrt leise.'); return; }
+  if (petCd > 0) { say('„Später. Ich bin beschäftigt.“', 4); return; }
+  petCd = 45; bonusT = 25; purrT = 3.0; S.pets++;
+  sfx.purr(); say('Gravy schnurrt zufrieden. Schnurr-Bonus: 25 s doppelte Traumenergie!', 5);
+  updateHud();
+}
+function tryAction() {
+  if (!started || paused) return;
+  const now = performance.now(); if (now < coolUntil) return;
+  camera.getWorldDirection(fwd);
+  const b = aimedBlocker();
+  if (b) {
+    b.cleared = true; S.blockers[blockers.indexOf(b)] = true; sfx.push(); handSwing = 1;
+    coolUntil = now + 240;
+    trayNotify('Traumlogik', automatFree() ? 'Der Traumautomat ist jetzt frei!' : `${b.name} schwebt davon.`);
+    updateHud(); save(); return;
+  }
+  const r = aimedRift();
+  if (r) {
+    if (r.T.need && !hasNet()) { trayNotify(r.T.name, 'Dafür brauchst du erst einen Kescher vom Traumautomaten.'); sfx.deny(); coolUntil = now + 400; return; }
+    if (collect(r, false)) coolUntil = now + (S.up.kescher ? 200 : 380);
+    return;
+  }
+  if (nearAutomat()) { deliver(); coolUntil = now + 280; return; }
+  if (nearGravy() && aimAt(gravy.position, .7, 2.8) < Infinity) pet();
+}
+
+/* ---------- Input ---------- */
+const keys = {}, joy = { x: 0, y: 0 };
+function look(dx, dy, s) { P.yaw -= dx * s; P.pitch = clamp(P.pitch - dy * s, -1.45, 1.45); }
+function requestLock() {
+  if (touchUI || !started || paused) return;
+  try { const p = canvas.requestPointerLock && canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === canvas;
+  stage.classList.toggle('locked', locked);
+  drag = null; actionHeld = false;
+});
+window.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' && !touchUI) { touchUI = true; stage.classList.add('touch'); }
+}, true);
+
+let drag = null;
+canvas.addEventListener('pointerdown', e => {
+  if (!started || paused) return;
+  e.preventDefault();
+  if (e.pointerType === 'touch') { if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: performance.now(), touch: true }; return; }
+  if (e.button !== 0) return;
+  canvas.focus({ preventScroll: true });
+  if (locked) { actionHeld = true; tryAction(); return; }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: performance.now(), touch: false };
+  requestLock();
+});
+window.addEventListener('pointermove', e => {
+  if (locked) { if (started && !paused) look(e.movementX, e.movementY, .0023); return; }
+  if (drag && e.pointerId === drag.id) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+    if (started && !paused) look(dx, dy, drag.touch ? .0055 : .004);
+  }
+});
+function pointerEnd(e) {
+  if (locked) { actionHeld = false; return; }
+  if (drag && e.pointerId === drag.id) {
+    if (drag.moved < 8 && performance.now() - drag.t < 400) tryAction();
+    drag = null;
+  }
+}
+window.addEventListener('pointerup', pointerEnd);
+window.addEventListener('pointercancel', pointerEnd);
+
+window.addEventListener('keydown', e => {
+  if (!started) return;
+  if (e.code === 'Escape') { if (shopOpen) closeShop(); if (skillOpen) closeSkilltree(); return; }
+  if (e.code === 'KeyQ' && !e.repeat) { shopOpen ? closeShop() : openShop(); return; }
+  if (e.code === 'KeyT' && !e.repeat) { skillOpen ? closeSkilltree() : openSkilltree(); return; }
+  if (paused) return;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'KeyE') { actionHeld = true; tryAction(); }
+  if (e.code === 'KeyF') pet();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') actionHeld = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; actionHeld = false; });
+
+const joyEl = $('joy'), knobEl = $('knob');
+let joyId = null, joyCx = 0, joyCy = 0;
+function moveJoy(e) {
+  let dx = e.clientX - joyCx, dy = e.clientY - joyCy; const m = 46, l = Math.hypot(dx, dy);
+  if (l > m) { dx *= m / l; dy *= m / l; }
+  joy.x = dx / m; joy.y = dy / m; knobEl.style.transform = `translate(${dx}px,${dy}px)`;
+}
+joyEl.addEventListener('pointerdown', e => {
+  e.preventDefault(); joyId = e.pointerId;
+  const r = joyEl.getBoundingClientRect(); joyCx = r.left + r.width / 2; joyCy = r.top + r.height / 2; moveJoy(e);
+});
+joyEl.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(e); });
+function endJoy(e) { if (e.pointerId === joyId) { joyId = null; joy.x = joy.y = 0; knobEl.style.transform = 'translate(0,0)'; } }
+joyEl.addEventListener('pointerup', endJoy); joyEl.addEventListener('pointercancel', endJoy);
+
+function hold(el, down, up) {
+  el.addEventListener('pointerdown', e => { e.preventDefault(); down(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, up));
+}
+hold($('tAct'), () => { actionHeld = true; tryAction(); }, () => { actionHeld = false; });
+hold($('tJump'), () => { jumpHeld = true; }, () => { jumpHeld = false; });
+$('deliverBtn').onclick = e => { e.currentTarget.blur(); deliver(); requestLock(); };
+$('shopBtn').onclick = e => { e.currentTarget.blur(); openShop(); };
+$('petBtn').onclick = e => { e.currentTarget.blur(); pet(); requestLock(); };
+$('fsBtn').onclick = e => {
+  e.currentTarget.blur();
+  try { const p = stage.requestFullscreen && stage.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  requestLock();
+};
+$('muteBtn').onclick = e => {
+  muted = !muted; if (master) master.gain.value = muted ? 0 : .55;
+  e.currentTarget.textContent = 'Ton: ' + (muted ? 'aus' : 'an'); e.currentTarget.blur();
+};
+
+/* ---------- Physik & Bewegung ---------- */
+const PR = .3, PH = 1.7;
+function hit(x, y, z) {
+  for (const c of colliders) if (c.on && x + PR > c.x0 && x - PR < c.x1 && z + PR > c.z0 && z - PR < c.z1 && y < c.y1 - .02 && y + PH > c.y0) return true;
+  return false;
+}
+function groundAt(x, y, z) {
+  let g = 0;
+  for (const c of colliders) if (c.on && x + PR > c.x0 && x - PR < c.x1 && z + PR > c.z0 && z - PR < c.z1 && c.y1 <= y + .08) g = Math.max(g, c.y1);
+  return g;
+}
+let doorK = 0, walkBob = 0;
+function updatePlayer(dt) {
+  const turn = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0), tilt = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+  if (turn || tilt) { P.yaw += turn * 2.2 * dt; P.pitch = clamp(P.pitch + tilt * 1.6 * dt, -1.45, 1.45); }
+  let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x, mz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy.y;
+  const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+  const speed = 3.2 * (S.up.sneaker ? 1.35 : 1) * (S.skills.speed1 ? 1.2 : 1);
+  const sn = Math.sin(P.yaw), cs = Math.cos(P.yaw);
+  const vx = (-sn * mz + cs * mx) * speed, vz = (-cs * mz - sn * mx) * speed;
+  const p = P.pos;
+  let nx = p.x + vx * dt; if (!hit(nx, p.y, p.z)) p.x = nx;
+  let nz = p.z + vz * dt; if (!hit(p.x, p.y, nz)) p.z = nz;
+
+  const gm = 1 - (100 - gravityPct()) * .045, G = 19 * gm;
+  const jumping = keys.Space || jumpHeld;
+  if (jumping && P.ground) { P.vy = 5.0 * (S.skills.jump1 ? 1.2 : 1); P.ground = false; }
+  P.vy -= G * dt;
+  const gliding = S.up.umbrella && !P.ground && P.vy < -1.1 && jumping;
+  if (gliding) P.vy = -1.1;
+  toolUmbrella.visible = gliding;
+
+  let ny = p.y + P.vy * dt;
+  if (P.vy <= 0) {
+    const g = groundAt(p.x, p.y, p.z);
+    if (ny <= g) { ny = g; P.vy = 0; P.ground = true; } else P.ground = false;
+  } else if (ny + PH > 2.98 || hit(p.x, ny, p.z)) { ny = p.y; P.vy = 0; }
+  p.y = ny;
+
+  if (len > 0.1 && P.ground) walkBob += dt * 9;
+  camera.position.set(p.x, p.y + 1.6 + Math.sin(walkBob) * 0.025, p.z);
+  camera.rotation.set(P.pitch, P.yaw, 0);
+
+  // Hand-Animation
+  if (handSwing > 0) handSwing = Math.max(0, handSwing - dt * 4.5);
+  const bobX = Math.cos(walkBob * 0.5) * 0.012;
+  const bobY = Math.abs(Math.sin(walkBob)) * 0.015;
+  leftHandPivot.position.set(-0.25 + bobX, -0.02 + bobY, 0.02);
+  rightHandPivot.position.set(0.25 + bobX, -0.02 + bobY + Math.sin(handSwing * Math.PI) * 0.06, 0.02 - Math.sin(handSwing * Math.PI) * 0.14);
+  rightHandPivot.rotation.x = -Math.sin(handSwing * Math.PI) * 0.45;
+}
+
+/* ---------- Risse, entspannte Gravy-KI & Drohne ---------- */
+function setScale(r, s, t) {
+  if (r.type === 'drop') { const k = s / r.size, w = .1 * Math.sin(t * 3 + r.phase); r.obj.scale.set(k * (1 + w), k * (1 - w), k * (1 + w)); }
+  else r.obj.scale.set(s, s, 1);
+}
+function updateRifts(dt, t) {
+  const full = S.bag >= capacity();
+  const target = tmp2.copy(camPos); target.y -= .3;
+  for (let i = rifts.length - 1; i >= 0; i--) {
+    const r = rifts[i];
+    r.born = Math.min(1, r.born + dt * 2.5);
+    if (r.state === 'collecting' || r.state === 'pop') {
+      r.t += dt * 4.5;
+      if (r.state === 'collecting') r.pos.lerp(target, Math.min(1, dt * 14));
+      const k = Math.max(0, 1 - r.t);
+      setScale(r, r.size * (r.state === 'pop' ? 1 + r.t : k), t); r.mat.opacity = k;
+      if (r.t >= 1) { scene.remove(r.obj); r.mat.dispose(); rifts.splice(i, 1); }
+      continue;
+    }
+    if (playing && r.life !== Infinity) { r.life -= dt; if (r.life <= 0) { r.state = 'pop'; r.t = 0; continue; } }
+    let pull = false;
+    if (playing && !full && r.born >= 1) {
+      const d = r.pos.distanceTo(camPos), mag = S.up.magnet && d < 2.8;
+      if (mag) pull = true;
+      else if (S.up.sauger && actionHeld && d < 6.8) { tmp.copy(r.pos).sub(camPos); if (fwd.angleTo(tmp) < .52) pull = true; }
+      if (pull) {
+        tmp.copy(target).sub(r.pos);
+        const l = tmp.length();
+        if (l < .55) { collect(r, false); continue; }
+        r.pos.addScaledVector(tmp, Math.min(1, (mag ? 5.5 : 8) * dt / l));
+      }
+    }
+    if (!pull && r.type === 'drop' && playing) {
+      r.pos.addScaledVector(r.vel, dt);
+      if (r.pos.y < .6 || r.pos.y > 2.5) r.vel.y *= -1;
+    }
+    const glowBoost = S.skills.wallSense ? 1.15 : 1.0;
+    setScale(r, r.size * glowBoost * (1 + .07 * Math.sin(t * 2.4 + r.phase)) * ease(r.born), t);
+  }
+}
+
+const IDLE_LINES = [
+  () => '„Dein Getränk schwebt. Das ist neu. Normalerweise verschüttest du es nur.“',
+  () => !S.gold[0] ? '„Katzen sehen im Traum alles. Zum Beispiel, dass unterm Bett etwas glitzert.“' : null,
+  () => '„Du sammelst Löcher in der Luft. Und ich bin hier die Komische?“',
+  () => inAct2() ? '„In der Küche schweben Donuts. Nur falls du Hunger hast.“' : null,
+];
+let idleIdx = 0;
+
+function updateGravy(dt, t) {
+  if (gState === 'sleep') {
+    gravy.position.copy(BED_SPOT);
+  } else if (gState === 'float') {
+    gravy.position.x = BED_SPOT.x; gravy.position.z = BED_SPOT.z;
+    gravy.position.y += (BED_SPOT.y + .45 + Math.sin(t * .7) * .06 - gravy.position.y) * Math.min(1, dt * .8);
+    gravy.rotation.y += dt * .2;
+  } else {
+    // Entspanntes Umherstreifen im Raum (fliegt nicht mehr vor dem Gesicht herum!)
+    if (playing) {
+      gravyWanderTimer -= dt;
+      if (gravyWanderTimer <= 0 || gravy.position.distanceTo(gravyWanderTarget) < 0.45) {
+        gravyWanderTimer = rnd(6, 11);
+        const minX = inAct2() ? -3.0 : -3.2, maxX = inAct2() ? 13.0 : 3.2;
+        const minZ = inAct2() ? -3.5 : -2.2, maxZ = inAct2() ? 4.5 : 2.2;
+        gravyWanderTarget.set(rnd(minX, maxX), rnd(0.55, 1.55), rnd(minZ, maxZ));
+      }
+      gravy.position.lerp(gravyWanderTarget, 1 - Math.exp(-0.65 * dt));
+      gravy.position.y += Math.sin(t * 1.6) * 0.0025;
+
+      // Sanfte Blickrichtung zum Ziel
+      tmp.copy(gravyWanderTarget); tmp.y = gravy.position.y;
+      if (tmp.distanceToSquared(gravy.position) > 0.02) {
+        const targetYaw = Math.atan2(tmp.x - gravy.position.x, tmp.z - gravy.position.z);
+        gravy.rotation.y += (targetYaw - gravy.rotation.y) * Math.min(1, dt * 2.5);
+      }
+
+      // Passives Sammeln (gemütlich, nicht OP: alle ~11s ein kleiner Riss in ihrer Nähe)
+      gravyAutoCollectTimer -= dt * (S.skills.gravy1 ? 1.3 : 1.0);
+      if (gravyAutoCollectTimer <= 0) {
+        gravyAutoCollectTimer = rnd(10, 14);
+        const nearby = rifts.find(r => r.state === 'idle' && (r.type === 'hair' || r.type === 'drop') && r.pos.distanceTo(gravy.position) < 4.5);
+        if (nearby) {
+          gravyWanderTarget.copy(nearby.pos);
+          collect(nearby, true);
+        }
+      }
+    }
+    if (purrT > 0) gravy.rotateY(dt * 4.5);
+  }
+
+  if (!playing) return;
+  if (purrT > 0) purrT -= dt;
+  if (petCd > 0) petCd -= dt;
+  if (bonusT > 0) { bonusT -= dt; if (bonusT <= 0) updateHud(); }
+  if (bubbleT > 0) { bubbleT -= dt; if (bubbleT <= 0) $('bubble').hidden = true; }
+  if (questT > 0) { questT -= dt; if (questT <= 0 && S.quest === 0) { S.quest = 1; S.questCount = 0; say('„Bring mir 20 Anomalien zum Automaten, dann zeig ich dir was.“', 7); } }
+  if (gState === 'awake' && bubbleT <= 0) {
+    talkT -= dt;
+    if (talkT <= 0) {
+      talkT = rnd(42, 65);
+      for (let k = 0; k < IDLE_LINES.length; k++) {
+        const line = IDLE_LINES[idleIdx++ % IDLE_LINES.length]();
+        if (line) { say(line, 6); break; }
+      }
+    }
+  }
+}
+
+function updateDrone(dt) {
+  if (!S.up.drone || !playing) return;
+  droneProp.rotation.y += dt * 28;
+  const spd = S.skills.droneFast ? 2.0 : 1.0;
+  droneTimer -= dt * spd;
+  const targetRift = rifts.find(r => r.state === 'idle' && r.goldIdx < 0 && r.memIdx < 0);
+  if (targetRift) {
+    drone.position.lerp(targetRift.pos, Math.min(1, dt * 1.4 * spd));
+    if (droneTimer <= 0 && drone.position.distanceTo(targetRift.pos) < 0.7) {
+      droneTimer = 6.5;
+      collect(targetRift, true);
+    }
+  }
+}
+
+let hintText = '', hudT = 0, spawnT = 0, saveT = 0;
+function updateContext() {
+  let text = '', hot = false;
+  const b = aimedBlocker(), r = b ? null : aimedRift(), na = nearAutomat(), ng = nearGravy();
+  if (b) { text = keyLabel('E') + b.name + ' wegschieben'; hot = true; }
+  else if (r) {
+    hot = true;
+    if (r.T.need && !hasNet()) text = r.T.name + ' – braucht einen Kescher';
+    else if (S.bag >= capacity()) text = 'Zwischenspeicher voll';
+    else text = keyLabel('E') + r.T.name + ' einsammeln';
+  } else if (na) {
+    if (!automatFree()) text = 'Traumautomat – von schwebenden Möbeln versperrt';
+    else text = touchUI ? 'Traumautomat' : (S.bag > 0 ? '[E] Risse abgeben · [Q] Wünsche' : '[Q] Wünsche öffnen');
+  } else if (ng && gState === 'awake') text = touchUI ? '' : '[F] Gravy streicheln';
+  if (text !== hintText) { hintText = text; $('hint').textContent = text; }
+  $('cross').classList.toggle('hot', hot);
+  const free = automatFree();
+  $('deliverBtn').hidden = !(na && free && S.bag > 0);
+  $('shopBtn').hidden = !(na && free);
+  $('petBtn').hidden = !(ng && gState === 'awake' && (touchUI || !locked));
+}
+
+/* ---------- Save / Load ---------- */
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.points === 'number' && s.rifts > 0 ? s : null; } catch (e) { return null; } }
+function seed(count) { for (let i = 0; i < count; i++) spawnRandom(); }
+function newGame() {
+  addRift('hair', -1.74, .98, -2.6);
+  spawnSpecials();
+  seed(7);
+}
+function applySave(s) {
+  Object.assign(S, s, { up: Object.assign({}, S.up, s.up), skills: Object.assign({}, S.skills, s.skills) });
+  for (let n = 1; n <= S.shownDrop; n++) applyDrop(n, true);
+  blockers.forEach((b, i) => { if (S.blockers[i]) { b.cleared = true; b.t = 1; } });
+  drink.visible = false;
+  if (S.shownDrop >= 2) { gravy.position.set(-1, 1.1, 0); talkT = 15; }
+  refreshViewModel();
+  spawnSpecials();
+  seed(10);
+}
+
+/* ---------- Start ---------- */
+const saved = load();
+if (saved) $('bCont').hidden = false;
+function start(cont) {
+  if (started) return;
+  initAudio();
+  $('fade').classList.add('on');
+  setTimeout(() => {
+    $('start').hidden = true; $('hud').hidden = false;
+    if (cont && saved) applySave(saved); else newGame();
+    started = true; updateHud();
+    $('fade').classList.remove('on');
+    requestLock();
+    if (!cont) setTimeout(() => trayNotify('gravity.exe', 'Du träumst. Über deinem Nachttisch knistert etwas in der Luft.'), 1000);
+  }, 850);
+}
+$('bStart').onclick = () => start(false);
+$('bCont').onclick = () => start(true);
+
+/* ---------- Loop ---------- */
+let last = performance.now(), T = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  playing = started && !paused;
+
+  if (!started) {
+    camera.position.set(-2.2, 1.05, -1.3);
+    camera.lookAt(-.3 + Math.sin(T * .25) * .25, 1.6 + Math.sin(T * .18) * .06, -3);
+  } else if (playing) {
+    S.time += dt;
+    updatePlayer(dt);
+  }
+  camera.getWorldDirection(fwd);
+
+  for (const f of floaters) {
+    if (!f.on) continue;
+    f.t = Math.min(1, f.t + dt * .22);
+    const k = ease(f.t);
+    f.obj.position.lerpVectors(f.base, f.target, k);
+    f.obj.position.y += Math.sin(T * .8 + f.phase) * .07 * k;
+    f.obj.rotateOnAxis(f.ax, f.spin * dt * k);
+  }
+  for (const b of blockers) {
+    if (b.cleared) b.t = Math.min(1, b.t + dt * .7);
+    b.obj.position.lerpVectors(b.home, b.away, ease(b.t));
+    b.obj.position.y += Math.sin(T * .9 + b.phase) * .06;
+    b.obj.rotation.y += dt * .15;
+  }
+  aptFloaters.forEach((o, idx) => {
+    o.rotation.x += dt * 0.4; o.rotation.y += dt * 0.55;
+    o.position.y += Math.sin(T * 1.1 + idx) * 0.0012;
+  });
+
+  if (S.shownDrop >= 5 && doorK < 1 && playing) doorK = Math.min(1, doorK + dt * .45);
+  door.rotation.y = -1.5 * ease(doorK);
+
+  const rise = .015 + (100 - gravityPct()) * .02;
+  for (let i = 0; i < DUST; i++) { let y = dustPos[i * 3 + 1] + rise * dt; if (y > 3) y = 0; dustPos[i * 3 + 1] = y; }
+  dustGeo.attributes.position.needsUpdate = true;
+
+  updateRifts(dt, T);
+  updateGravy(dt, T);
+  updateDrone(dt);
+
+  if (playing) {
+    spawnT -= dt;
+    if (spawnT <= 0) {
+      spawnT = 1.4;
+      const active = rifts.filter(r => r.goldIdx < 0 && r.memIdx < 0 && r.state === 'idle').length;
+      if (active < 10 + (100 - gravityPct()) * 1.2) spawnRandom();
+    }
+    updateContext();
+    hudT -= dt; if (hudT <= 0) { hudT = .3; updateHud(); }
+    saveT -= dt; if (saveT <= 0) { saveT = 5; save(); }
+  }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
